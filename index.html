@@ -1349,8 +1349,8 @@
             const userHash = await sha256(usernameInput);
             const passHash = await sha256(passwordInput);
             
-            // Hardcoded hashes for username "amr_admin" and password "QrContactSecure2026!"
-            const targetUserHash = "69ad681d2516c9f1634a227d3ea6dab736316c5dfaef5b6bc72e18859fa415fe";
+            // Hardcoded hashes for username "admin" and password "QrContactSecure2026!"
+            const targetUserHash = "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918";
             const targetPassHash = "eccd93f406b8be69d271d34d3176599f96170a857261e3e962ba91896f77cb7a";
             
             if (userHash === targetUserHash && passHash === targetPassHash) {
