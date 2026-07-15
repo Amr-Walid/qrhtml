@@ -677,6 +677,39 @@
             animation: spin 1s ease-in-out infinite;
         }
 
+        /* Login View Styling */
+        .login-view {
+            max-width: 420px;
+            margin: 0 auto;
+            padding: 40px 30px;
+        }
+
+        .login-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(to left, #fff, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .login-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 25px;
+        }
+
+        .error-message {
+            color: var(--danger-color);
+            font-size: 0.85rem;
+            margin-top: -10px;
+            margin-bottom: 15px;
+            display: none;
+            text-align: right;
+            padding-right: 5px;
+            font-weight: 600;
+        }
+
         /* Toast notification */
         .toast {
             position: fixed;
@@ -1254,6 +1287,84 @@
             `;
         }
 
+        // SHA-256 generation using Web Crypto API
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Render Login View
+        function renderLogin(appElement) {
+            appElement.innerHTML = `
+                <div class="glass-panel login-view">
+                    <div style="text-align: center; margin-bottom: 25px;">
+                        <i class="fas fa-lock" style="font-size: 2.5rem; color: var(--text-glow); margin-bottom: 15px;"></i>
+                        <h2 class="login-title">تسجيل الدخول للنظام</h2>
+                        <p class="login-desc">يرجى إدخال اسم المستخدم وكلمة المرور للوصول للمحرر</p>
+                    </div>
+                    
+                    <form id="login-form" onsubmit="handleLogin(event)">
+                        <div class="form-group">
+                            <label class="form-label" for="login-username">اسم المستخدم</label>
+                            <div class="input-wrapper">
+                                <input type="text" id="login-username" class="form-input ltr-input" placeholder="اسم المستخدم" required autocomplete="username">
+                                <i class="fas fa-user input-icon" style="right: auto; left: 15px;"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="login-password">كلمة المرور</label>
+                            <div class="input-wrapper">
+                                <input type="password" id="login-password" class="form-input ltr-input" placeholder="••••••••" required autocomplete="current-password">
+                                <i class="fas fa-key input-icon" style="right: auto; left: 15px;"></i>
+                            </div>
+                        </div>
+                        
+                        <div id="login-error" class="error-message"></div>
+                        
+                        <button type="submit" class="btn-action btn-primary" id="btn-login-submit" style="margin-top: 10px;">
+                            دخول
+                        </button>
+                    </form>
+                </div>
+            `;
+        }
+
+        // Handle Login Submission
+        async function handleLogin(event) {
+            event.preventDefault();
+            const usernameInput = document.getElementById("login-username").value.trim();
+            const passwordInput = document.getElementById("login-password").value;
+            const errorEl = document.getElementById("login-error");
+            const btnEl = document.getElementById("btn-login-submit");
+            
+            errorEl.style.display = "none";
+            
+            // Show loading spinner
+            btnEl.innerHTML = `<div class="loader-small"></div>`;
+            btnEl.disabled = true;
+            
+            const userHash = await sha256(usernameInput);
+            const passHash = await sha256(passwordInput);
+            
+            // Hardcoded hashes for username "amr_admin" and password "QrContactSecure2026!"
+            const targetUserHash = "69ad681d2516c9f1634a227d3ea6dab736316c5dfaef5b6bc72e18859fa415fe";
+            const targetPassHash = "eccd93f406b8be69d271d34d3176599f96170a857261e3e962ba91896f77cb7a";
+            
+            if (userHash === targetUserHash && passHash === targetPassHash) {
+                sessionStorage.setItem("isAuthenticated", "true");
+                const appEl = document.getElementById("app");
+                renderEditor(appEl);
+            } else {
+                errorEl.innerText = "اسم المستخدم أو كلمة المرور غير صحيحة!";
+                errorEl.style.display = "block";
+                btnEl.innerHTML = "دخول";
+                btnEl.disabled = false;
+            }
+        }
+
         // Redirect back to Editor by clearing params
         function goToEditor() {
             window.location.href = window.location.origin + window.location.pathname;
@@ -1284,7 +1395,11 @@
                     `;
                 }
             } else {
-                renderEditor(appEl);
+                if (sessionStorage.getItem("isAuthenticated") === "true") {
+                    renderEditor(appEl);
+                } else {
+                    renderLogin(appEl);
+                }
             }
         });
     </script>
