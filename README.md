@@ -1,0 +1,41 @@
+# qrhtml
+
+| URL | What it is | Source |
+|---|---|---|
+| https://qr.amrtop.online/ | QRCard Pro, the card maker | `index.html` |
+| https://qr.amrtop.online/iqibla/ | iQIBLA Egypt links page | `iqibla/` |
+
+The iQIBLA QR code (`iqibla/assets/iqibla-qr.png` and `.svg`) opens `/iqibla/?s=qr`.
+
+**Printed codes are permanent.** Keep that address alive once the code is in print.
+
+## Change the iQIBLA page
+
+1. Edit the links in `iqibla/index.html` and `EXPECTED_LINKS` in `tests/test_iqibla.py`.
+2. Only if the address changes: edit `URL` in `tools/make_qr.py`, then run `python3 tools/make_qr.py`.
+3. Test, commit, push, publish.
+
+The code points at the page, not at the four accounts, so changing a link does not need a new QR.
+
+## Test
+
+```bash
+pip install -r requirements-dev.txt && playwright install chromium
+python3 -m unittest discover tests      # local, no network
+python3 tests/eval_live.py              # the live site in a phone-sized browser
+```
+
+## Publish (on the server)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File E:\Projects\qrhtml\repo\deploy\deploy.ps1
+```
+
+IIS serves `E:\Projects\qrhtml\www` on `127.0.0.1:3020` (`deploy/setup-iis.ps1`), and a Cloudflare Tunnel
+publishes it. Nothing needs a restart after publishing.
+
+Scans can be counted in the IIS log of the `qrhtml` site: requests for `/iqibla/` with query `s=qr`.
+
+## Note on the login
+
+The card maker's login runs in the browser. It hides the editor, it does not protect anything.

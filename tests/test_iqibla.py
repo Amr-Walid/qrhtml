@@ -1,0 +1,80 @@
+"""Gate tests: local, deterministic, no network. Run: python3 -m unittest discover tests"""
+import pathlib
+import re
+import sys
+import unittest
+from html.parser import HTMLParser
+
+import zxingcpp
+from PIL import Image
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PAGE = ROOT / "iqibla"
+sys.path.insert(0, str(ROOT / "tools"))
+import make_qr  # noqa: E402
+
+EXPECTED_LINKS = [
+    "https://eg.iqibla.com/",
+    "https://www.facebook.com/profile.php?id=61595138271760",
+    "https://www.instagram.com/iqiblaegypt/",
+    "https://www.tiktok.com/@iqiblaegypt",
+]
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links, self.local, self.canonical = [], [], None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "a" and "link" in a.get("class", "").split():
+            self.links.append(a["href"])
+        if tag == "link" and a.get("rel") == "canonical":
+            self.canonical = a["href"]
+        for key in ("href", "src"):
+            if a.get(key, "").startswith("assets/"):
+                self.local.append(a[key])
+
+
+def decode(image):
+    return [r.text for r in zxingcpp.read_barcodes(image)]
+
+
+class IqiblaPageTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.page = Page()
+        cls.page.feed((PAGE / "index.html").read_text(encoding="utf-8"))
+
+    def test_four_links_in_order_without_tracking(self):
+        self.assertEqual(self.page.links, EXPECTED_LINKS)
+
+    def test_every_local_asset_exists(self):
+        self.assertTrue(self.page.local)
+        for name in self.page.local:
+            self.assertTrue((PAGE / name).is_file(), name)
+
+    def test_qr_points_at_this_page(self):
+        self.assertEqual(make_qr.URL.split("?")[0], self.page.canonical)
+
+    def test_qr_png_decodes_full_size_and_small(self):
+        image = Image.open(PAGE / "assets" / "iqibla-qr.png").convert("RGB")
+        for side in (image.width, 600, 300, 180):
+            self.assertEqual(decode(image.resize((side, side), Image.LANCZOS)), [make_qr.URL], side)
+
+    def test_svg_holds_every_module_of_the_url(self):
+        svg = (PAGE / "assets" / "iqibla-qr.svg").read_text(encoding="utf-8")
+        drawn = {(int(x), int(y)) for x, y in re.findall(r"M(\d+) (\d+)h1v1h-1z", svg)}
+        want = {(x + make_qr.BORDER, y + make_qr.BORDER) for x, y, _ in make_qr.modules()[1]}
+        self.assertEqual(drawn, want)
+
+
+class RootAppTest(unittest.TestCase):
+    def test_no_plaintext_password_in_the_served_page(self):
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"password:\s*[\"']", source, re.I))
+
+
+if __name__ == "__main__":
+    unittest.main()
