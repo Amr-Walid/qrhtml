@@ -97,6 +97,10 @@ def main():
         with urllib.request.urlopen(data) as r:
             found = decode(r.read())
         check("root app builds a QR", bool(found) and found[0].startswith(BASE + "/?d="), found[:1])
+        if BASE.startswith("https://"):
+            page = browser.new_page()
+            page.goto("http://" + BASE[8:] + "/iqibla/?s=qr", wait_until="networkidle")
+            check("http is upgraded to https", page.url == BASE + "/iqibla/?s=qr", page.url)
         browser.close()
 
     print("\n%d failed" % len(FAILED))

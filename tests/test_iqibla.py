@@ -71,6 +71,11 @@ class IqiblaPageTest(unittest.TestCase):
 
 
 class RootAppTest(unittest.TestCase):
+    def test_both_pages_upgrade_http_to_https(self):
+        # crypto.subtle (login) and navigator.share only work on https
+        for path in (ROOT / "index.html", PAGE / "index.html"):
+            self.assertIn('location.replace("https:"', path.read_text(encoding="utf-8"), path)
+
     def test_no_plaintext_password_in_the_served_page(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIsNone(re.search(r"password:\s*[\"']", source, re.I))
