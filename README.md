@@ -34,6 +34,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File E:\Projects\qrhtml\repo\depl
 IIS serves `E:\Projects\qrhtml\www` on `127.0.0.1:3020` (`deploy/setup-iis.ps1`), and a Cloudflare Tunnel
 publishes it. Nothing needs a restart after publishing.
 
+Cloudflare side (zone `amrtop.online`): a tunnel ingress rule `qr.amrtop.online -> http://127.0.0.1:3020` and a
+proxied CNAME `qr` to the same tunnel. To take the site down, remove those two, then run
+`Remove-Website qrhtml; Remove-WebAppPool qrhtml` on the server.
+
 Scans can be counted in the IIS log of the `qrhtml` site: requests for `/iqibla/` with query `s=qr`.
 
 ## Note on the login
